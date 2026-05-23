@@ -76,8 +76,8 @@ module.exports = {
     return `${this.appUrl}/webhook`;
   },
 
-  checkEnvVariables: function() {
-    ENV_VARS.forEach(function(key) {
+  checkEnvVariables: function () {
+    ENV_VARS.forEach(function (key) {
       if (!process.env[key]) {
         console.warn(`WARNING: Missing required environment variable ${key}`);
       }

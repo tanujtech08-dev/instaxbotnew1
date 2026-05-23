@@ -1,11 +1,10 @@
 const mongoose = require('mongoose');
 
 const connectWithRetry = async () => {
-  const mongoURI = "mongodb+srv://techvaseegrah:sangari4321*@cluster0.cv0v1.mongodb.net/?retryWrites=true&w=majority&appName=chatbot_messaging_testing_server";
+  const mongoURI = process.env.MONGODB_URI;
   try {
     await mongoose.connect(mongoURI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
+      // Deprecated options removed
       serverSelectionTimeoutMS: 5000,
       heartbeatFrequencyMS: 1000,
       retryWrites: true,

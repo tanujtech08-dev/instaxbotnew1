@@ -859,9 +859,8 @@ router.delete(
 
       res.status(200).json({
         success: true,
-        message: `InstaxBot system menu ${
-          permanent === "true" ? "permanently deleted" : "deactivated"
-        } successfully`,
+        message: `InstaxBot system menu ${permanent === "true" ? "permanently deleted" : "deactivated"
+          } successfully`,
         data: {
           tenentId: tenentId,
           action: permanent === "true" ? "permanently deleted" : "soft deleted",

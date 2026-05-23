@@ -53,8 +53,7 @@ router.get("/auth/instagram/callback", async (req, res) => {
       client_id: process.env.CLIENT_ID,
       client_secret: process.env.CLIENT_SECRET,
       grant_type: "authorization_code",
-      redirect_uri:
-        "https://inocencia-shiftiest-nonodorously.ngrok-free.dev/api/instagram_authroute/auth/instagram/callback",
+      redirect_uri: `${process.env.APP_URL}/api/instagram_authroute/auth/instagram/callback`,
       code: authCode,
     });
 

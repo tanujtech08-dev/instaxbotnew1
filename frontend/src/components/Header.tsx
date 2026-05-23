@@ -169,6 +169,11 @@ const Header = (_props: HeaderProps) => {
   }, []);
 
   useEffect(() => {
+    const isExpired = localStorage.getItem('subscriptionStatus') === 'expired';
+    if (isExpired) {
+      setLoading(false);
+      return;
+    }
     const initData = async () => {
       const tenentId = localStorage.getItem('tenentid');
       try {

@@ -19,8 +19,7 @@ const engagedUserSchema = new mongoose.Schema({
   lastActivity: {
     type: Date,
     required: true,
-    default: Date.now,
-    index: true
+    default: Date.now
   },
   engagementCount: {
     type: Number,

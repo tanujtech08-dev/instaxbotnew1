@@ -55,7 +55,7 @@ async function sendInstagramMessage(
 
     throw new Error(
       `Instagram message failed: ${error.response?.data?.error?.message ||
-        error.message}`,
+      error.message}`,
     );
   }
 }

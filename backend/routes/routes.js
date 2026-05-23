@@ -54,6 +54,7 @@ const shippingmethodRoutes = require("./shippingmethodRoutes");
 const productRoutes = require("./productRoutes");
 const productsizeRoutes = require("./productsizeRoutes");
 const verifysecurityaccessTokenRoutes = require("./verifysecurityaccessTokenRoutes");
+const addressEngineRoutes = require("./addressEngineRoutes");
 const commentAutomationRoutes = require("./commentAutomationRoutes");
 const templatemessageRoutes = require("./templatemessageRoutes");
 const cartRoutes = require("./cartRoutes");
@@ -128,55 +129,79 @@ const SECRET_KEY = process.env.JWT_SECRET_KEY;
   return token;
 }*/
 
+const { requireFeature, tenantIsolation } = require('../middleware/subscriptionCheck');
+
+function authenticateJWT(req, res, next) {
+  const token = req.header("Authorization")?.split(" ")[1]; // Extract token from Authorization header (Bearer token)
+
+  if (!token) {
+    return res.status(403).json({ message: "Access denied, token missing" });
+  }
+
+  jwt.verify(token, SECRET_KEY, (err, user) => {
+    if (err) {
+      return res.status(403).json({ message: "Invalid token" });
+    }
+
+    req.user = user; // Attach user data to request object
+    next(); // Proceed to the next middleware or route handler
+  });
+}
+
+const merchantRoute = (featureName) => {
+  return [authenticateJWT, tenantIsolation, requireFeature(featureName)];
+};
+
 // Attach routes to the main router
-router.use("/auth", authRoutes);
+router.use("/auth", authRoutes); // Public auth paths (signup/login/sso)
 //router.use('/chatmode', chatmodeRouter);
-router.use("/contactsroute", contactRoutes);
-router.use("/mainmoderoute", mainmodeRoutes);
-router.use("/fileuploadroute", fileuploadRoutes);
-router.use("/instagram_authroute", instagram_authRoutes);
-router.use("/messagesroute", messageRouter);
+router.use("/contactsroute", merchantRoute("liveChat"), contactRoutes);
+router.use("/mainmoderoute", merchantRoute("liveChat"), mainmodeRoutes);
+router.use("/fileuploadroute", authenticateJWT, tenantIsolation, fileuploadRoutes);
+router.use("/instagram_authroute", authenticateJWT, tenantIsolation, instagram_authRoutes);
+router.use("/messagesroute", merchantRoute("liveChat"), messageRouter);
 //router.use('/notificationsroute', notificationRoutes);
-router.use("/profileroute", profileRoutes);
-router.use("/protectedroute", protectedRoutes);
-router.use("/templatesroute", templatesRoutes);
-router.use("/usernameroute", usernameRoutes);
-router.use("/uploadmediaRoutes", uploadmediaRoutes);
-router.use("/urlconfigurationroute", urlconfigurationRoutes);
-router.use("/imageproxyroutes", imageProxyRoutes);
-router.use("/commentAutomationroute", commentAutomationRoutes);
-router.use("/productinventoryroute", productinventoryRoutes);
-router.use("/productinventorysizeroute", productinventorysizeRoutes);
-router.use("/checkoutroute", checkoutRoutes);
-router.use("/shippingmethodroute", shippingmethodRoutes);
-router.use("/productroute", productRoutes);
-router.use("/productsizeroute", productsizeRoutes);
+router.use("/profileroute", authenticateJWT, tenantIsolation, profileRoutes);
+router.use("/protectedroute", authenticateJWT, protectedRoutes);
+router.use("/templatesroute", merchantRoute("templateMessages"), templatesRoutes);
+router.use("/usernameroute", authenticateJWT, tenantIsolation, usernameRoutes);
+router.use("/uploadmediaRoutes", authenticateJWT, tenantIsolation, uploadmediaRoutes);
+router.use("/urlconfigurationroute", authenticateJWT, tenantIsolation, urlconfigurationRoutes);
+router.use("/imageproxyroutes", authenticateJWT, tenantIsolation, imageProxyRoutes);
+router.use("/commentAutomationroute", merchantRoute("commentAutomation"), commentAutomationRoutes);
+router.use("/productinventoryroute", merchantRoute("productCatalog"), productinventoryRoutes);
+router.use("/productinventorysizeroute", merchantRoute("productCatalog"), productinventorysizeRoutes);
+router.use("/checkoutroute", checkoutRoutes); // Public buyer ordering
+router.use("/address-engine", addressEngineRoutes);
+router.use("/shippingmethodroute", shippingmethodRoutes); // Public buyer shipping options
+router.use("/productroute", productRoutes); // Public buyer products catalog
+router.use("/productsizeroute", productsizeRoutes); // Public buyer product sizes
 router.use("/verifysecurityaccesstokenroute", verifysecurityaccessTokenRoutes);
-router.use("/webhookroute", webhookRoutes);
-router.use("/templatemessageroute", templatemessageRoutes);
-router.use("/cartroute", cartRoutes);
-router.use("/cartsizeroute", cartsizeRoutes);
+router.use("/webhookroute", webhookRoutes); // Public Instagram webhook
+router.use("/templatemessageroute", merchantRoute("templateMessages"), templatemessageRoutes);
+router.use("/cartroute", cartRoutes); // Public buyer cart
+router.use("/cartsizeroute", cartsizeRoutes); // Public buyer cart sizes
 router.use("/razorpayroute", razorpayRoutes);
-router.use("/dashboardroute", dashboardRoutes);
-router.use("/printingroute", printingRoutes);
-router.use("/packingroute", packingRoutes);
-router.use("/holdingroute", holdingRoutes);
-router.use("/orderroute", orderRoutes);
-router.use("/trackingroute", trackingRoutes);
-router.use("/welcomepageroute", welcomepageRoutes);
+router.use("/dashboardroute", authenticateJWT, tenantIsolation, dashboardRoutes);
+router.use("/printingroute", merchantRoute("productCatalog"), printingRoutes);
+router.use("/packingroute", merchantRoute("productCatalog"), packingRoutes);
+router.use("/holdingroute", merchantRoute("productCatalog"), holdingRoutes);
+router.use("/orderroute", merchantRoute("productCatalog"), orderRoutes);
+router.use("/trackingroute", merchantRoute("productCatalog"), trackingRoutes);
+router.use("/welcomepageroute", merchantRoute("aiAgent"), welcomepageRoutes);
 router.use("/pincoderoute", pincodeRoutes);
-router.use("/orderdetailroute", orderdetailRoutes);
-router.use("/systemmenusroute", systemmenusRoutes);
-router.use("/headerroute", headerRoutes);
-router.use("/storycommentsAutomationroute", storycommentsAutomationRoutes);
-router.use("/accountprofileroute", accountprofileRoutes);
-router.use("/chatflowwelcomeroute", chatflowwelcomeRoutes);
-router.use("/apikeyroute", apikeyRoutes);
-router.use("/f3engineapiroute", f3engineapiRoutes);
-router.use("/dashboardnotificationroute", dashboardnotificationRoutes);
-router.use("/commentmoderationroute", commentmoderationRoutes);
-router.use("/analytics", analyticsRoutes);
-router.use("/aiInsightsroute", aiInsightsRoutes);
+router.use("/orderdetailroute", orderdetailRoutes); // Public buyer order details
+router.use("/systemmenusroute", merchantRoute("liveChat"), systemmenusRoutes);
+router.use("/headerroute", authenticateJWT, tenantIsolation, headerRoutes);
+router.use("/storycommentsAutomationroute", merchantRoute("storyAutomation"), storycommentsAutomationRoutes);
+router.use("/accountprofileroute", authenticateJWT, tenantIsolation, accountprofileRoutes);
+router.use("/chatflowwelcomeroute", merchantRoute("aiAgent"), chatflowwelcomeRoutes);
+router.use("/apikeyroute", merchantRoute("apiAccess"), apikeyRoutes);
+router.use("/f3engineapiroute", f3engineapiRoutes); // Internal/external engine routes handled by apiKeyAuth
+router.use("/dashboardnotificationroute", authenticateJWT, tenantIsolation, dashboardnotificationRoutes);
+router.use("/commentmoderationroute", merchantRoute("commentAutomation"), commentmoderationRoutes);
+router.use("/analytics", merchantRoute("analytics"), analyticsRoutes);
+router.use("/aiInsightsroute", merchantRoute("aiAgent"), aiInsightsRoutes);
 
 const getJwtIdentity = (req, res, next) => {
   // Get token from Authorization header (Bearer token)
@@ -213,7 +238,7 @@ function authenticateJWT(req, res, next) {
     next(); // Proceed to the next middleware or route handler
   });
 }
-router.all("*", function(req, res, next) {
+router.all("*", function (req, res, next) {
   // Use `x-forwarded-proto` if available, otherwise use `req.protocol`
   const reqProtocol = req.get("x-forwarded-proto")
     ? req.get("x-forwarded-proto").split(",")[0]
